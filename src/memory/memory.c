@@ -102,7 +102,7 @@ int memReadInt(HANDLE processHandle, uintptr_t address, int *valuePtr) {
     LPCVOID baseAddress = (LPCVOID)address;
     LPVOID lpBuffer = (LPVOID)valuePtr;
 
-    if (ReadProcessMemory(processHandle, baseAddress, lpBuffer, bytesToRead, &bytesRead) == 0) {
+    if (!ReadProcessMemory(processHandle, baseAddress, lpBuffer, bytesToRead, &bytesRead)) {
         DWORD error = GetLastError();
         printf("Error: memReadInt failed to read at address 0x%08X. Bytes read: %zu. Win32 Error: %lu\n",
                (unsigned int)address, bytesRead, error);
@@ -129,7 +129,7 @@ int memReadPtr32(HANDLE processHandle, uintptr_t address, uintptr_t *valuePtr) {
     LPCVOID baseAddress = (LPCVOID)address;
     LPVOID lpBuffer = (LPVOID)&tempAddress;
 
-    if (ReadProcessMemory(processHandle, baseAddress, lpBuffer, bytesToRead, &bytesRead) == 0) {
+    if (!ReadProcessMemory(processHandle, baseAddress, lpBuffer, bytesToRead, &bytesRead)) {
         DWORD error = GetLastError();
         printf("Error: memReadPtr32 failed to read pointer at address 0x%08X. Bytes read: %zu. Win32 Error: %lu\n",
                (unsigned int)address, bytesRead, error);

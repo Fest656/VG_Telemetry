@@ -36,7 +36,7 @@ typedef struct GameState {
 } GameState;
 
 // Prints the game state to stdout in a human-readable format. Used for console debugging only.
-void telPrintState(GameState *state);
+void telPrintState(GameState *statePtr, int tickCounter, int failCounter);
 
 // Opens the specified COM port for read/write access.
 // On success, writes the port handle through handlePtr. Caller must call CloseHandle on it.

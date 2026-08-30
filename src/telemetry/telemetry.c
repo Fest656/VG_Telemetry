@@ -5,8 +5,17 @@
 // https://learn.microsoft.com/en-us/previous-versions/ms810467(v=msdn.10)?redirectedfrom=MSDN
 
 // The protocol transports data in the following format: [ Health; Armor; Mag; Reserve; Kills; Deaths ]
-void telPrintState(GameState *state) {
-    printf("HP:%d\nArmor:%d\nAmmo in mag:%d\nReserve ammo:%d\nKills:%d\nDeaths:%d\n", state->health, state->armor, state->magAmmo, state->reserveAmmo, state->killCount, state->deathCount);
+
+void telPrintState(GameState *statePtr, int tickCounter, int failCounter) {
+    // On the first tick the terminal cursor does not need to be reset back to the top
+    if (tickCounter > 1) {
+        printf("\033[?25l\r\033[4A");
+        // Hide cursor, bring it back and to the top
+    }
+    printf("Health: %3d \t Armor: %3d\n", statePtr->health,statePtr->armor);
+    printf("Ammo: %2d \t Reserve: %3d\n", statePtr->magAmmo,statePtr->reserveAmmo);
+    printf("Kills: %3d \t Deaths: %3d\n", statePtr->killCount,statePtr->deathCount);
+    printf("Ticks: %d \t Fails: %1d\n", tickCounter, failCounter);
 }
 
 /*
@@ -32,7 +41,6 @@ https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-setcommst
 https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-getcommstate
 */
 int telSetPort(HANDLE comHandle) {
-    BOOL configState;
     // Initialize the timeout struct zeroed out in all its memory
     COMMTIMEOUTS comTimeOut;
     SecureZeroMemory(&comTimeOut, sizeof(COMMTIMEOUTS));
@@ -46,8 +54,7 @@ int telSetPort(HANDLE comHandle) {
     size_t dcbLen = sizeof(DCB);
     SecureZeroMemory(&dcb, dcbLen);
 
-    configState = GetCommState(comHandle, &dcb);
-    if (!configState) {
+    if (!GetCommState(comHandle, &dcb)) {
         DWORD error = GetLastError();
         printf("Error: telSetPort could not get current COM configuration. Win32 Error: %lu\n", error);
         return 0;
@@ -66,24 +73,15 @@ int telSetPort(HANDLE comHandle) {
     dcb.fInX         = FALSE;
 
     
-    configState = SetCommState(comHandle, &dcb);
-    if (!configState) {
+    if (!SetCommState(comHandle, &dcb)) {
         DWORD error = GetLastError();
         printf("Error: telSetPort could not apply COM configuration. Win32 Error: %lu\n", error);
         return 0;
     }
 
-    configState = SetCommTimeouts(comHandle, &comTimeOut);
-    if (!configState) {
+    if (!SetCommTimeouts(comHandle, &comTimeOut)) {
         DWORD error = GetLastError();
         printf("Error: telSetPort could not apply COM timeout configuration. Win32 Error: %lu\n", error);
-        return 0;
-    }
-
-    configState = GetCommState(comHandle, &dcb);
-    if (!configState) {
-        DWORD error = GetLastError();
-        printf("Error: telSetPort GetCommState failed after applying configuration. Win32 Error: %lu\n", error);
         return 0;
     }
 
@@ -97,8 +95,7 @@ int telReadPort(HANDLE comHandle) {
     char buffer[TEL_BUFFER];
     DWORD bytesToRead = TEL_BUFFER - 1; // Must reserve a byte for null terminator
     DWORD bytesRead;
-    BOOL readStatus = ReadFile(comHandle, buffer, bytesToRead, &bytesRead, NULL);
-    if (!readStatus) {
+    if (!ReadFile(comHandle, buffer, bytesToRead, &bytesRead, NULL)) {
         DWORD error = GetLastError();
         printf("Error: telReadPort failed to read from the COM port. Bytes read: %lu. Win32 Error: %lu\n", bytesRead, error);
         return 0;
@@ -108,10 +105,12 @@ int telReadPort(HANDLE comHandle) {
     return 1;
 }
 
-// Through testing we verified only the health value could sometimes reach undesired numbers such as negatives
+// Through testing we verified only the health value could sometimes reach undesired numbers such as negatives, if characeter is dead ammo should also be zero
 void telDataCheck(GameState *statePtr) {
     if (statePtr->health < 0) {
         statePtr->health = 0;
+        statePtr->magAmmo = 0;
+        statePtr->reserveAmmo = 0;
     }
 }
 
@@ -130,9 +129,8 @@ int telSendState(GameState *statePtr, HANDLE comHandle) {
     }
 
     DWORD bytesWritten;
-    BOOL writeStatus = WriteFile(comHandle, buffer, bytesToWrite, &bytesWritten, NULL);
     
-    if (!writeStatus) {
+    if (!WriteFile(comHandle, buffer, bytesToWrite, &bytesWritten, NULL)) {
         DWORD error = GetLastError();
         printf("Error: telSendState failed to write to COM port. Bytes written: %lu. Win32 Error: %lu\n", bytesWritten, error);
         return 0;

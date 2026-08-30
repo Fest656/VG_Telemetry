@@ -1,9 +1,11 @@
+#include "console/console.h"
 #include "memory/memory.h"
 #include "memory/offsets.h"
 #include "telemetry/telemetry.h"
 #include <stdio.h>
 #include <synchapi.h>
 #include <windows.h>
+#include <winnt.h>
 #include "../config/config.h"
 
 #define PROCESS_NAME "ac_client.exe"
@@ -115,6 +117,16 @@ static int getGameState(HANDLE handle, uintptr_t localPlayer, GameState *statePt
 
 // 0 for success && 1 for failure
 int main(void) {
+    // Configure the console for the dashboard
+    HANDLE consoleHandle;
+    if (!consoleGetHandle(&consoleHandle)) {
+        return 1;
+    }
+
+    if (!consoleSetCustom(consoleHandle)) {
+        return 1;
+    }
+
     // Get the handle and the base address
     HANDLE processHandle;
     uintptr_t baseAddr;
@@ -154,43 +166,36 @@ int main(void) {
 
     GameState state;
     int failCount = 0;
-    int tickSuccess = 0;
+    int tickCount = 0;
     while (1) {
         if (failCount == MAX_CONSECUTIVE_FAILURES) {
             Sleep(3000); // Give a chance to see the error codes
             break;
         }
-        tickSuccess = 1; // Assume tick success until something inevitably breaks
+
 
         if (!getGameState(processHandle, localPlayer, &state)) {
-            printf("Warning: Failed to get game state this tick.\n");
-            tickSuccess = 0;
+            // printf("Warning: Failed to get game state this tick.\n");
+            failCount++;
         }
-
-        if (tickSuccess) {
+        else { // Tick success
+            tickCount++;
+            failCount = 0;
             telDataCheck(&state);
 
             #if BUILD_MODE == CONSOLE
-            telPrintState(&state);
+            telPrintState(&state, tickCount, failCount);
             #else
             if (!telSendState(&state, comHandle)) {
                 printf("Warning: Failed to send game state this tick.\n");
-                tickSuccess = 0;
+                failCount++;
             }
-            // We want to read even if we failed to write to the COM port
+            // We want to read because we sent the state successfully
             else if (!telReadPort(comHandle)) {
                 printf("Warning: Failed to read from the COM port.\n");
-                tickSuccess = 0;
+                failCount++;
             }
             #endif
-
-        }
-
-        if (tickSuccess) {
-            failCount = 0;
-        } 
-        else {
-            failCount++;
         }
 
         Sleep(TELEMETRY_POLL_RATE_MS);

@@ -149,12 +149,14 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="src\console\console.c" />
     <ClCompile Include="src\main.c" />
     <ClCompile Include="src\memory\memory.c" />
     <ClCompile Include="src\telemetry\telemetry.c" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="config\config.h" />
+    <ClInclude Include="src\console\console.h" />
     <ClInclude Include="src\memory\memory.h" />
     <ClInclude Include="src\memory\offsets.h" />
     <ClInclude Include="src\telemetry\telemetry.h" />

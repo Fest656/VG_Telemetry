@@ -160,3 +160,14 @@
 
 ### Tested
 - First real hardware test with the Pico in `PICO_ECHO` mode. Identified and fixed USB write timeout (Error 121) caused by missing DCB flow control configuration.
+
+## [28-08-2026] — Console mode dashboard improvements
+
+### Added
+- `main.c`: Added a new variable called `tickCounter` to keep track of elapsed, succesfully read telemetry ticks.
+  
+### Changed
+- `main.c`: Removed the error message on a tick failure due to a new tick fail counter being present on the new dashboard.
+- `main.c`: Restructured the tick polling to remove the `tickSuccess` variable.
+- `telemetry.c`: Changed `telPrintState` to allow for the new dashboard style to print in place updates.
+- `telemetry.c`: Changed `telDataCheck` to show ammo values as zero when character is dead
