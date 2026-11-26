@@ -53,4 +53,4 @@ cd VG_Telemetry
 2. At this point everything should be wired, plugged in and running the firmware.
 3. Run `VG_Telemetry.exe` (run as Administrator if you encounter memory reading access issues, though standard privileges usually suffice for `ReadProcessMemory`). If running in `E2E` or `PICO_ECHO` mode, the application will prompt you to enter a COM port (e.g. `COM3`).
 4. The console should confirm that it found the `ac_client.exe` process and successfully read the local player pointer.
-5. Start a single-player match. Your live health, armor, ammo, kills, and deaths should now stream perfectly to the OLED display.
+5. Start a single-player match. Your live health, armor, ammo, kills, and deaths should now stream to the OLED display.
